@@ -47,19 +47,25 @@ Node.js + Express API
 ```text
 .
 ├── client/                 # React + Vite frontend
-│   └── src/
-├── backend/                # Express API and ML deployment unit
-│   ├── src/
+│   └── src/                # React app and API client
+├── backend/
+│   ├── src/                # Express API
+│   │   ├── config/         # MongoDB connection
 │   │   ├── controllers/
 │   │   ├── middleware/
 │   │   ├── models/
 │   │   ├── routes/
-│   │   └── services/
+│   │   ├── services/       # Python model-service integration
+│   │   ├── .env.example
+│   │   └── package.json
 │   └── ml/
-│       ├── artifacts/      # Trained model and SHAP artifacts
+│       ├── artifacts/      # Trained model, schemas, and SHAP artifacts
 │       ├── predict.py
-│       └── train.py
-└── Model.ipynb             # ML exploration notebook
+│       ├── train.py
+│       ├── requirements.txt
+│       └── README.md
+├── Model.ipynb             # ML exploration notebook
+└── LICENSE
 ```
 
 ## Technology stack
@@ -105,80 +111,84 @@ during inference.
 - MongoDB running locally or an accessible MongoDB deployment
 - Python 3.10 or newer
 
-## Local setup
+## Run locally (Windows PowerShell)
 
-### 1. Install backend dependencies
+Run the commands below from the repository root unless a step says otherwise.
 
-From `backend\`:
+### 1. Start MongoDB
 
-```powershell
-npm install
-Copy-Item .env.example .env
-```
+Start your local MongoDB service, or have a reachable MongoDB URI ready. The
+default connection string in the backend example environment file is
+`mongodb://127.0.0.1:27017/edumentor`.
 
-Update `backend\.env` if your MongoDB or Python executable is different:
+### 2. Set up Python
 
-```env
-PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/edumentor
-PYTHON_EXECUTABLE=..\.venv\Scripts\python.exe
-RISK_MEDIUM_THRESHOLD=0.34
-RISK_HIGH_THRESHOLD=0.67
-CLIENT_ORIGIN=http://localhost:5173
-```
-
-### 2. Install Python dependencies
-
-From the repository root:
+Create a virtual environment and install the model dependencies:
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend\ml\requirements.txt
 ```
 
-The repository includes trained artifacts under
-`backend\ml\artifacts\`. To retrain the model from the UCI dataset:
+The trained model and SHAP artifacts are already in `backend\ml\artifacts\`,
+so retraining is not needed to run the app. To retrain using the UCI dataset:
 
 ```powershell
 .\.venv\Scripts\python.exe backend\ml\train.py
 ```
 
-Retraining downloads the dataset, validates the feature contract, evaluates
-the model, and refreshes the model and SHAP artifacts.
+Training downloads the dataset, evaluates the model, and refreshes its model
+and explanation artifacts. See `backend\ml\README.md` for further ML details.
 
-### 3. Install frontend dependencies
+### 3. Set up the backend
 
-From `client\`:
-
-```powershell
-npm install
-Copy-Item .env.example .env
-```
-
-The default frontend API configuration is:
-
-```env
-VITE_API_URL=http://localhost:5000/api
-```
-
-### 4. Start the application
-
-Start the backend in one terminal:
+Install the backend dependencies and create its local environment file:
 
 ```powershell
-cd backend
+Push-Location backend\src
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+Pop-Location
+```
+
+Review `backend\src\.env` and set `MONGODB_URI` to your MongoDB instance if
+needed. The example configures the API port, frontend origin, risk thresholds,
+and Python executable. With the setup above, its default Python path points
+to the virtual environment created in step 2.
+
+### 4. Set up the frontend
+
+Install the frontend dependencies and create its local environment file:
+
+```powershell
+Push-Location client
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+Pop-Location
+```
+
+The default `VITE_API_URL` is `http://localhost:5000/api`. Change it in
+`client\.env` only if the backend is listening at a different address.
+
+### 5. Run the application
+
+In the first terminal, start the backend from its package directory:
+
+```powershell
+Set-Location backend\src
 npm run dev
 ```
 
-Start the frontend in another terminal:
+In a second terminal, start the frontend:
 
 ```powershell
-cd client
+Set-Location client
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal, normally
-`http://localhost:5173`.
+Open the Vite URL shown in the frontend terminal, normally
+`http://localhost:5173`. The backend health endpoint is
+`http://localhost:5000/api/health`.
 
 ## API endpoints
 
@@ -227,20 +237,10 @@ deployment-specific configuration.
 
 ## Deployment
 
-The backend is self-contained and includes the Node.js API, Python runtime
-requirements, trained artifacts, and a Dockerfile. See
-`backend\README.md` for Docker and Render deployment instructions.
-
-For a production deployment:
-
-1. Configure a managed MongoDB instance.
-2. Set `MONGODB_URI`, `CLIENT_ORIGIN`, and `PYTHON_EXECUTABLE`.
-3. Deploy the backend from the `backend\` directory.
-4. Build and deploy the React frontend.
-5. Set `VITE_API_URL` to the deployed backend API URL.
-6. Validate model metrics and risk thresholds on representative data.
+Deployment instructions are not currently maintained. For local development,
+follow the setup above; do not use the example environment values as
+production configuration.
 
 ## License
 
-No license has been specified yet. Add a license before distributing or
-reusing this project.
+This project is distributed under the MIT License; see `LICENSE`.
