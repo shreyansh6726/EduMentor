@@ -130,15 +130,16 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\ml\requirements.txt
 ```
 
-The trained model and SHAP artifacts are already in `backend\ml\artifacts\`,
-so retraining is not needed to run the app. To retrain using the UCI dataset:
+Model and SHAP artifact files are ignored by Git and are not included in a
+fresh checkout. Train the model before starting the backend:
 
 ```powershell
 .\.venv\Scripts\python.exe backend\ml\train.py
 ```
 
-Training downloads the dataset, evaluates the model, and refreshes its model
-and explanation artifacts. See `backend\ml\README.md` for further ML details.
+Training downloads the UCI dataset, evaluates the model, and creates the model
+and explanation artifacts under `backend\ml\artifacts\`. See
+`backend\ml\README.md` for further ML details.
 
 ### 3. Set up the backend
 
